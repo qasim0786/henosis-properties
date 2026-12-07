@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Department {
+  SALE
+  LET
+  COMMERCIAL
+}
+
+enum Intent {
+  SALE
+  LET
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  UNDER_OFFER
+  SOLD_STC
+  LET_AGREED
+}
+
+enum PropertyType {
+  HOUSE
+  FLAT
+  BUNGALOW
+  CHARACTER
+  LAND
+  OFFICE
+  RETAIL
+  INDUSTRIAL
+  MIXED_USE
+}
+
+enum PriceQualifier {
+  ASKING
+  OIRO
+  OFFERS_OVER
+  FROM
+  GUIDE
+  POA
+}
+
+enum RentPeriod {
+  PCM
+  PA
+  PW
+}
+
+enum Furnishing {
+  FURNISHED
+  UNFURNISHED
+  PART_FURNISHED
+}
+
+enum EnquiryKind {
+  VIEWING
+  VALUATION
+  MORTGAGE
+  REPAIR
+  INVESTMENT
+  CONTACT
+  PROPERTY_FINDER
+  GENERAL
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+model Office {
+  id           String       @id @default(cuid())
+  slug         String       @unique
+  name         String
+  addressLine1 String
+  city         String
+  postcode     String
+  phone        String
+  email        String
+  hours        String
+  sortOrder    Int          @default(0)
+  properties   Property[]
+  team         TeamMember[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Property {
+  id             String            @id @default(cuid())
+  slug           String            @unique
+  department     Department
+  intent         Intent
+  status         PropertyStatus    @default(AVAILABLE)
+  exclusive      Boolean           @default(false)
+  featured       Boolean           @default(false)
+  propertyType   PropertyType
+  style          String?
+  street         String
+  area           String
+  city           String
+  postcode       String
+  bedrooms       Int?
+  bathrooms      Int?
+  receptions     Int?
+  pricePence     Int
+  priceQualifier PriceQualifier    @default(ASKING)
+  rentPeriod     RentPeriod?
+  summary        String
+  description    String
+  furnishing     Furnishing?
+  epcRating      String?
+  councilTaxBand String?
+  floorAreaSqFt  Int?
+  availableFrom  String?
+  latitude       Float?
+  longitude      Float?
+  publishedAt    DateTime          @default(now())
+  officeId       String
+  office         Office            @relation(fields: [officeId], references: [id])
+  images         PropertyImage[]
+  features       PropertyFeature[]
+  enquiries      Enquiry[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([department, status])
+  @@index([featured])
+  @@index([exclusive])
+}
+
+model PropertyImage {
+  id          String   @id @default(cuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url         String
+  alt         String
+  sortOrder   Int      @default(0)
+  isFloorplan Boolean  @default(false)
+  isEpc       Boolean  @default(false)
+}
+
+model PropertyFeature {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  text       String
+  sortOrder  Int      @default(0)
+}
+
+model Enquiry {
+  id         String      @id @default(cuid())
+  kind       EnquiryKind
+  name       String
+  email      String
+  phone      String?
+  message    String
+  propertyId String?
+  property   Property?   @relation(fields: [propertyId], references: [id])
+  officeId   String?
+  payload    Json?
+  createdAt  DateTime    @default(now())
+}
+
+model Area {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  title    String
+  summary  String
+  body     String
+  imageUrl String?
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  name      String
+  role      String
+  bio       String
+  email     String?
+  phone     String?
+  sortOrder Int     @default(0)
+  officeId  String?
+  office    Office? @relation(fields: [officeId], references: [id])
+}
+
+model Vacancy {
+  id          String  @id @default(cuid())
+  title       String
+  description String
+  location    String
+  active      Boolean @default(true)
+}
+
+model Testimonial {
+  id     String  @id @default(cuid())
+  quote  String
+  author String
+  role   String?
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(STAFF)
+  createdAt    DateTime @default(now())
+}

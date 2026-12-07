@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --color-ink: #1b2430;
+  --color-navy: #0e2a43;
+  --color-pine: #1f6b45;
+  --color-sand: #f4f1ea;
+  --color-line: #e4dfd4;
+}
+
+html,
+body {
+  color-scheme: light;
+}
+
+body {
+  @apply min-h-screen bg-sand text-ink antialiased;
+}
+
+#root,
+body > div {
+  min-height: 100vh;
+}
