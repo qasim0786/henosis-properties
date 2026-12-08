@@ -57,9 +57,10 @@ The app is then at [http://localhost:5173](http://localhost:5173).
 | --- | --- |
 | `npm run dev` | Starts the Vite dev server with hot reload. |
 | `npm run build` | Production build. Client assets go to `build/client` and the server bundle to `build/server`. |
-| `npm start` | Serves the production build with `react-router-serve`. Run `npm run build` first. |
+| `npm start` | Applies committed migrations with `prisma migrate deploy`, then serves the production build. Run `npm run build` first. |
 | `npm run typecheck` | Generates route types, then runs `tsc`. |
-| `npm run db:migrate` | `prisma migrate dev`. Use this when `prisma/schema.prisma` changes. |
+| `npm run db:migrate` | `prisma migrate dev`. Use this when `prisma/schema.prisma` changes. Creates a new migration file. |
+| `npm run db:migrate:deploy` | `prisma migrate deploy`. Applies migrations already in `prisma/migrations`. This is the production command. |
 | `npm run db:seed` | Re-runs the seed. |
 
 ## How a request works
@@ -234,6 +235,36 @@ prisma/
 Route modules import a generated type from `./+types/<route>`. Those files are created by `react-router typegen`, which `npm run typecheck` and the dev server both run. They are not written by hand. `tsconfig.json` includes `.react-router/types`.
 
 Shared colours and the two fonts are in `app/app.css`. Inter is the body font. Source Serif 4 is the heading font. Both are loaded from Google Fonts in `app/root.tsx`.
+
+## Deploying on Railway
+
+`railway.toml` and `railway.json` are Railway's old Config as Code format. New services cannot opt into that, and it stops being read on 2027-01-01. This repo uses Infrastructure as Code instead: [`.railway/railway.ts`](.railway/railway.ts).
+
+That file is a named partial called `henosis`. Applying it only claims the resources it names. It does not delete other services already in the Railway project.
+
+It expects:
+
+- an application service named `henosis`
+- a Postgres service named `Postgres`
+
+`DATABASE_URL` on the app is a reference to that database. The pre-deploy command is `npx prisma migrate deploy`, which runs the SQL in `prisma/migrations` before the new container takes traffic. The same command also runs at the start of `npm start`, so a deploy still migrates if the pre-deploy setting has not been applied yet.
+
+The production image is the `Dockerfile`. `prisma` is a runtime dependency, and the image copies `prisma/` before `npm ci`, then runs `prisma generate`. That is what creates the client under `node_modules/.prisma`. Without that step the server crashes on boot with `@prisma/client did not initialize yet`.
+
+Before the first production apply, check the names in `.railway/railway.ts` against the Railway canvas. If the service or database has a different name, change the strings in the file. A mismatch creates a second service instead of configuring the one that is already deploying.
+
+```bash
+railway login
+railway link
+railway config plan
+railway config apply
+```
+
+`railway config plan` only prints the diff. Read it before apply.
+
+Do not run `npm run db:seed` against production. The seed deletes the existing rows and replaces them with the sample listings.
+
+Set `DATABASE_URL` on the Railway service to the Postgres connection string (the IaC file does this by reference). Railway injects it into the container. Do not commit that value.
 
 ## What is deliberately not built
 
